@@ -5,6 +5,14 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import tw from 'twrnc';
 import { supabase } from '../lib/supabase';
+import {
+  calculatePrice,
+  fetchFavorites,
+  toggleFavoriteInDb,
+  fetchCart,
+  addToCartInDb,
+  getCartTotalCount,
+} from '../lib/userData';
 
 function parseStringArray(value: any): string[] {
   if (Array.isArray(value)) return value.map(String).filter(Boolean);
@@ -30,11 +38,25 @@ export default function ProductDetail() {
   const [session, setSession] = useState<any>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => setSession(session));
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => setSession(session));
+    const syncUserData = (userId?: string) => {
+      if (userId) {
+        fetchFavorites(userId).then(setFavorites);
+        fetchCart(userId).then(setCart);
+      } else {
+        setFavorites([]);
+        setCart([]);
+      }
+    };
 
-    AsyncStorage.getItem('local_cart').then(res => { if (res) setCart(JSON.parse(res)); });
-    AsyncStorage.getItem('local_favs').then(res => { if (res) setFavorites(JSON.parse(res)); });
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      syncUserData(session?.user?.id);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+      syncUserData(newSession?.user?.id);
+    });
 
     const cartListener = DeviceEventEmitter.addListener('cartUpdated', setCart);
     const favListener = DeviceEventEmitter.addListener('favoritesUpdated', setFavorites);
@@ -117,21 +139,20 @@ export default function ProductDetail() {
   }
 
   const isFav = favorites.some(fav => fav.id === item.id);
-  const price = Math.floor(item.id * 3 + 80);
+  const price = calculatePrice(item.id);
+  const cartTotalCount = getCartTotalCount(cart);
 
   const toggleFavorite = async () => {
-    const newFavs = isFav ? favorites.filter(fav => fav.id !== item.id) : [...favorites, item];
-    setFavorites(newFavs);
-    await AsyncStorage.setItem('local_favs', JSON.stringify(newFavs));
-    DeviceEventEmitter.emit('favoritesUpdated', newFavs);
+    if (!session?.user?.id) return;
+    const updated = await toggleFavoriteInDb(session.user.id, item, favorites);
+    setFavorites(updated);
   };
 
   const addToCart = async () => {
-    const newCart = [...cart, item];
-    setCart(newCart);
-    await AsyncStorage.setItem('local_cart', JSON.stringify(newCart));
-    DeviceEventEmitter.emit('cartUpdated', newCart);
-    Alert.alert("Sepete Eklendi", `${item.isim} sepete eklendi!`);
+    if (!session?.user?.id) return;
+    const updated = await addToCartInDb(session.user.id, item);
+    setCart(updated);
+    Alert.alert('Sepete Eklendi', `${item.isim} sepete eklendi!`);
   };
 
   const ingredientsList = parseStringArray(item.ingredients);
@@ -160,9 +181,9 @@ export default function ProductDetail() {
             {session && (
               <TouchableOpacity onPress={() => router.push('/cart')} style={tw`bg-black/50 p-3 rounded-full relative`}>
                 <Text style={tw`text-white text-lg`}>🛒</Text>
-                {cart.length > 0 && (
-                  <View style={tw`absolute -top-1 -right-1 bg-[#D25E38] w-5 h-5 rounded-full items-center justify-center`}>
-                    <Text style={tw`text-white text-[10px] font-bold`}>{cart.length}</Text>
+                {cartTotalCount > 0 && (
+                  <View style={tw`absolute -top-1 -right-1 bg-[#D25E38] min-w-5 h-5 px-1 rounded-full items-center justify-center`}>
+                    <Text style={tw`text-white text-[10px] font-bold`}>{cartTotalCount}</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -176,7 +197,6 @@ export default function ProductDetail() {
         contentContainerStyle={tw`pb-8`}
         showsVerticalScrollIndicator={false}
       >
-        {/* Başlık ve Fiyat */}
         <View style={tw`flex-row justify-between items-start mb-3`}>
           <View style={tw`flex-1 mr-4`}>
             <Text style={tw`text-2xl font-extrabold text-gray-800`}>{item.isim}</Text>
@@ -187,7 +207,6 @@ export default function ProductDetail() {
           <Text style={tw`text-[#D25E38] text-2xl font-extrabold`}>{price} ₺</Text>
         </View>
 
-        {/* Temel Bilgi Rozetleri */}
         <View style={tw`flex-row items-center mb-5 gap-2 flex-wrap`}>
           <Text style={tw`bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-lg text-sm font-bold`}>
             ⭐ {item.rating} ({item.review_count})
@@ -213,7 +232,6 @@ export default function ProductDetail() {
           </Text>
         </View>
 
-        {/* Öğün Rozetleri (meal_type) */}
         {mealTypesList.length > 0 && (
           <View style={tw`mb-5`}>
             <Text style={tw`text-sm font-bold text-gray-500 mb-2`}>Öğün</Text>
@@ -227,7 +245,6 @@ export default function ProductDetail() {
           </View>
         )}
 
-        {/* Etiketler (tags) */}
         {tagsList.length > 0 && (
           <View style={tw`mb-6`}>
             <Text style={tw`text-sm font-bold text-gray-500 mb-2`}>Etiketler</Text>
@@ -241,7 +258,6 @@ export default function ProductDetail() {
           </View>
         )}
 
-        {/* Malzemeler */}
         <Text style={tw`text-lg font-bold text-gray-800 mb-3`}>Malzemeler</Text>
         <View style={tw`bg-gray-50 p-4 rounded-2xl mb-6 border border-gray-100`}>
           {ingredientsList.map((ing: string, i: number) => (
@@ -252,7 +268,6 @@ export default function ProductDetail() {
           ))}
         </View>
 
-        {/* Hazırlanışı */}
         <Text style={tw`text-lg font-bold text-gray-800 mb-3`}>Hazırlanışı</Text>
         <View style={tw`mb-6`}>
           {instructionsList.map((inst: string, i: number) => (

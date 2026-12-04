@@ -5,7 +5,6 @@ import {
   View,
   Image,
   TouchableOpacity,
-  Alert,
   DeviceEventEmitter,
   TextInput,
   Modal,
@@ -15,6 +14,14 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import tw from 'twrnc';
 import { supabase } from '../lib/supabase';
+import {
+  calculatePrice,
+  fetchFavorites,
+  toggleFavoriteInDb,
+  fetchCart,
+  addToCartInDb,
+} from '../lib/userData';
+import UserMenu from '../components/UserMenu';
 
 type ProductItem = {
   id: number;
@@ -94,10 +101,6 @@ const SORT_OPTIONS = [
   { label: 'Kalori (Azdan Çoğa)', value: 'calories_asc' },
 ];
 
-function getPrice(id: number) {
-  return Math.floor(id * 3 + 80);
-}
-
 function parseStringArray(value: any): string[] {
   if (Array.isArray(value)) return value.map(String).filter(Boolean);
   if (typeof value === 'string') {
@@ -135,23 +138,30 @@ export default function Product() {
   const [session, setSession] = useState<any>(null);
   const [cart, setCart] = useState<any[]>([]);
   const [favorites, setFavorites] = useState<any[]>([]);
-
-  const [showLogin, setShowLogin] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
-  const [isReg, setIsReg] = useState(false);
-  const [nameIn, setNameIn] = useState('');
-  const [emailIn, setEmailIn] = useState('');
-  const [passIn, setPassIn] = useState('');
-  const [authError, setAuthError] = useState('');
+  const [loginSignal, setLoginSignal] = useState(0);
 
   useEffect(() => {
     getProducts();
 
-    supabase.auth.getSession().then(({ data: { session } }) => setSession(session));
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => setSession(session));
+    const syncUserData = (userId?: string) => {
+      if (userId) {
+        fetchFavorites(userId).then(setFavorites);
+        fetchCart(userId).then(setCart);
+      } else {
+        setFavorites([]);
+        setCart([]);
+      }
+    };
 
-    AsyncStorage.getItem('local_cart').then(res => { if (res) setCart(JSON.parse(res)); });
-    AsyncStorage.getItem('local_favs').then(res => { if (res) setFavorites(JSON.parse(res)); });
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      syncUserData(session?.user?.id);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+      syncUserData(newSession?.user?.id);
+    });
 
     const cartListener = DeviceEventEmitter.addListener('cartUpdated', setCart);
     const favListener = DeviceEventEmitter.addListener('favoritesUpdated', setFavorites);
@@ -169,7 +179,6 @@ export default function Product() {
     setProducts(data ?? []);
   }
 
-  // Veritabanından dinamik benzersiz filtre seçenekleri
   const dynamicOptions = useMemo(() => {
     const difficulties = Array.from(
       new Set(products.map(p => p.difficulty).filter(Boolean))
@@ -190,7 +199,6 @@ export default function Product() {
     return { difficulties, cuisines, servings, mealTypes };
   }, [products]);
 
-  // Aktif filtre ve sıralama sayısı
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (appliedFilters.difficulty) count++;
@@ -205,7 +213,6 @@ export default function Product() {
     return count;
   }, [appliedFilters]);
 
-  // Filtrelenmiş ve sıralanmış liste
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -224,7 +231,7 @@ export default function Product() {
       if (!matchesRange(item.prep_time_minutes ?? 0, appliedFilters.prepRange)) return false;
       if (!matchesRange(item.cook_time_minutes ?? 0, appliedFilters.cookRange)) return false;
       if (!matchesRange(item.calories_per_serving ?? 0, appliedFilters.calorieRange)) return false;
-      if (!matchesRange(getPrice(item.id), appliedFilters.priceRange)) return false;
+      if (!matchesRange(calculatePrice(item.id), appliedFilters.priceRange)) return false;
 
       return true;
     });
@@ -241,10 +248,10 @@ export default function Product() {
         sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
         break;
       case 'price_asc':
-        sorted.sort((a, b) => getPrice(a.id) - getPrice(b.id));
+        sorted.sort((a, b) => calculatePrice(a.id) - calculatePrice(b.id));
         break;
       case 'price_desc':
-        sorted.sort((a, b) => getPrice(b.id) - getPrice(a.id));
+        sorted.sort((a, b) => calculatePrice(b.id) - calculatePrice(a.id));
         break;
       case 'prep_asc':
         sorted.sort((a, b) => (a.prep_time_minutes ?? 0) - (b.prep_time_minutes ?? 0));
@@ -285,55 +292,16 @@ export default function Product() {
     }));
   };
 
-  const handleAuth = async () => {
-    setAuthError('');
-    if (isReg) {
-      if (!nameIn || !emailIn || !passIn) { setAuthError("Tüm alanları doldurun."); return; }
-      const { error } = await supabase.auth.signUp({
-        email: emailIn,
-        password: passIn,
-        options: { data: { full_name: nameIn } }
-      });
-      if (error) setAuthError(error.message);
-      else {
-        Alert.alert("Başarılı", "Kayıt oldunuz! Şimdi giriş yapabilirsiniz.");
-        setIsReg(false);
-        setPassIn('');
-      }
-    } else {
-      if (!emailIn || !passIn) { setAuthError("E-posta ve şifre girin."); return; }
-      const { error } = await supabase.auth.signInWithPassword({ email: emailIn, password: passIn });
-      if (error) setAuthError("Giriş başarısız. Bilgileri kontrol edin.");
-      else {
-        setShowLogin(false);
-        setPassIn('');
-        setEmailIn('');
-      }
-    }
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut({ scope: 'local' });
-    setSession(null);
-    setShowProfile(false);
-  };
-
   const toggleFavorite = async (item: ProductItem) => {
-    if (!session) { setShowLogin(true); return; }
-    const isFav = favorites.some((fav: any) => fav.id === item.id);
-    const newFavs = isFav ? favorites.filter((fav: any) => fav.id !== item.id) : [...favorites, item];
-    setFavorites(newFavs);
-    await AsyncStorage.setItem('local_favs', JSON.stringify(newFavs));
-    DeviceEventEmitter.emit('favoritesUpdated', newFavs);
+    if (!session?.user?.id) { setLoginSignal((n) => n + 1); return; }
+    const updated = await toggleFavoriteInDb(session.user.id, item, favorites);
+    setFavorites(updated);
   };
 
   const addToCart = async (item: ProductItem) => {
-    if (!session) { setShowLogin(true); return; }
-    const newCart = [...cart, item];
-    setCart(newCart);
-    await AsyncStorage.setItem('local_cart', JSON.stringify(newCart));
-    DeviceEventEmitter.emit('cartUpdated', newCart);
-    Alert.alert("Sepete Eklendi", `${item.isim} sepete eklendi!`);
+    if (!session?.user?.id) { setLoginSignal((n) => n + 1); return; }
+    const updated = await addToCartInDb(session.user.id, item);
+    setCart(updated);
   };
 
   const goToDetail = async (item: ProductItem) => {
@@ -368,24 +336,11 @@ export default function Product() {
 
   return (
     <View style={tw`flex-1 bg-white pt-12`}>
-      {/* Üst Başlık */}
       <View style={tw`flex-row justify-between items-center mb-3 px-4`}>
         <Text style={tw`text-2xl font-bold text-[#D25E38]`}>Tüm Menü</Text>
-        {session ? (
-          <TouchableOpacity onPress={() => setShowProfile(true)} style={tw`bg-gray-100 p-2 rounded-full`}>
-            <Text style={tw`text-lg`}>👤</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            onPress={() => { setShowLogin(true); setIsReg(false); setAuthError(''); }}
-            style={tw`bg-[#D25E38]/10 px-4 py-2 rounded-full`}
-          >
-            <Text style={tw`text-[#D25E38] font-bold text-sm`}>Giriş Yap</Text>
-          </TouchableOpacity>
-        )}
+        <UserMenu openLoginSignal={loginSignal} />
       </View>
 
-      {/* Arama ve Filtrele Butonu */}
       <View style={tw`px-4 mb-3 flex-row items-center gap-2`}>
         <View style={tw`flex-1 flex-row items-center bg-gray-100 rounded-xl px-3 py-2.5`}>
           <Text style={tw`text-gray-400 mr-2 text-base`}>🔍</Text>
@@ -423,7 +378,6 @@ export default function Product() {
         </TouchableOpacity>
       </View>
 
-      {/* Sonuç Sayısı ve Hızlı Temizleme */}
       <View style={tw`px-4 mb-3 flex-row justify-between items-center`}>
         <Text style={tw`text-xs text-gray-500 font-medium`}>
           {filteredProducts.length} yemek listeleniyor
@@ -435,7 +389,6 @@ export default function Product() {
         )}
       </View>
 
-      {/* Ürün Listesi */}
       <FlatList
         data={filteredProducts}
         keyExtractor={(item) => item.id.toString()}
@@ -474,7 +427,6 @@ export default function Product() {
                   <Text style={tw`text-xl text-gray-800 font-bold mb-2`}>{item.isim}</Text>
                 </TouchableOpacity>
 
-                {/* Özet Bilgiler: Süre, Kişi Sayısı, Kalori, Zorluk, Puan */}
                 <View style={tw`flex-row flex-wrap items-center gap-1.5 mb-4`}>
                   <Text style={tw`text-xs text-yellow-700 font-bold bg-yellow-100 px-2 py-1 rounded-md overflow-hidden`}>
                     ⭐ {item.rating}
@@ -494,7 +446,7 @@ export default function Product() {
                 </View>
 
                 <View style={tw`flex-row justify-between items-center`}>
-                  <Text style={tw`font-extrabold text-[#D25E38] text-xl`}>{getPrice(item.id)} ₺</Text>
+                  <Text style={tw`font-extrabold text-[#D25E38] text-xl`}>{calculatePrice(item.id)} ₺</Text>
                   {session && (
                     <TouchableOpacity onPress={() => addToCart(item)} style={tw`bg-[#D25E38] px-6 py-3 rounded-xl`}>
                       <Text style={tw`text-white text-base font-bold`}>Sepete Ekle</Text>
@@ -507,11 +459,9 @@ export default function Product() {
         }}
       />
 
-      {/* Filtreleme ve Sıralama Modalı */}
       <Modal visible={showFilterModal} animationType="slide" transparent>
         <View style={tw`flex-1 justify-end bg-black/50`}>
           <View style={tw`bg-white rounded-t-3xl max-h-[85%] overflow-hidden`}>
-            {/* Modal Başlık */}
             <View style={tw`flex-row justify-between items-center px-5 py-4 border-b border-gray-100`}>
               <Text style={tw`text-xl font-bold text-gray-800`}>Filtrele & Sırala</Text>
               <TouchableOpacity onPress={() => setShowFilterModal(false)} style={tw`p-1`}>
@@ -519,9 +469,7 @@ export default function Product() {
               </TouchableOpacity>
             </View>
 
-            {/* Modal İçerik */}
             <ScrollView style={tw`px-5 pt-4`} contentContainerStyle={tw`pb-6`} showsVerticalScrollIndicator={false}>
-              {/* Sıralama */}
               <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Sıralama</Text>
               <View style={tw`flex-row flex-wrap mb-4`}>
                 {SORT_OPTIONS.map(opt =>
@@ -531,7 +479,6 @@ export default function Product() {
                 )}
               </View>
 
-              {/* Zorluk */}
               {dynamicOptions.difficulties.length > 0 && (
                 <>
                   <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Zorluk</Text>
@@ -543,7 +490,6 @@ export default function Product() {
                 </>
               )}
 
-              {/* Mutfak */}
               {dynamicOptions.cuisines.length > 0 && (
                 <>
                   <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Mutfak</Text>
@@ -555,7 +501,6 @@ export default function Product() {
                 </>
               )}
 
-              {/* Kişi Sayısı */}
               {dynamicOptions.servings.length > 0 && (
                 <>
                   <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Kişi Sayısı</Text>
@@ -569,7 +514,6 @@ export default function Product() {
                 </>
               )}
 
-              {/* Öğün */}
               {dynamicOptions.mealTypes.length > 0 && (
                 <>
                   <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Öğün</Text>
@@ -581,7 +525,6 @@ export default function Product() {
                 </>
               )}
 
-              {/* Hazırlık Süresi */}
               <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Hazırlık Süresi</Text>
               <View style={tw`flex-row flex-wrap mb-4`}>
                 {PREP_RANGES.map(r =>
@@ -589,7 +532,6 @@ export default function Product() {
                 )}
               </View>
 
-              {/* Pişirme Süresi */}
               <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Pişirme Süresi</Text>
               <View style={tw`flex-row flex-wrap mb-4`}>
                 {COOK_RANGES.map(r =>
@@ -597,7 +539,6 @@ export default function Product() {
                 )}
               </View>
 
-              {/* Kalori */}
               <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Kalori</Text>
               <View style={tw`flex-row flex-wrap mb-4`}>
                 {CALORIE_RANGES.map(r =>
@@ -607,7 +548,6 @@ export default function Product() {
                 )}
               </View>
 
-              {/* Fiyat */}
               <Text style={tw`text-sm font-bold text-gray-800 mb-2`}>Fiyat</Text>
               <View style={tw`flex-row flex-wrap mb-2`}>
                 {PRICE_RANGES.map(r =>
@@ -618,7 +558,6 @@ export default function Product() {
               </View>
             </ScrollView>
 
-            {/* Alt Aksiyon Butonları */}
             <View style={tw`flex-row gap-3 px-5 py-4 border-t border-gray-100 bg-white`}>
               <TouchableOpacity
                 onPress={resetFilters}
@@ -633,77 +572,6 @@ export default function Product() {
                 <Text style={tw`text-white font-bold text-base`}>Filtrele</Text>
               </TouchableOpacity>
             </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Giriş / Kayıt Modalı */}
-      <Modal visible={showLogin} animationType="slide" transparent>
-        <View style={tw`flex-1 justify-end bg-black/50`}>
-          <View style={tw`bg-white rounded-t-3xl p-6 shadow-2xl`}>
-            <View style={tw`flex-row justify-between items-center mb-6`}>
-              <Text style={tw`text-2xl font-bold text-gray-800`}>{isReg ? 'Kayıt Ol' : 'Giriş Yap'}</Text>
-              <TouchableOpacity onPress={() => setShowLogin(false)}>
-                <Text style={tw`font-bold text-gray-500 text-base`}>✕</Text>
-              </TouchableOpacity>
-            </View>
-            {authError ? (
-              <View style={tw`bg-red-50 p-3 rounded-xl mb-4`}>
-                <Text style={tw`text-red-500 text-center font-bold`}>{authError}</Text>
-              </View>
-            ) : null}
-            {isReg && (
-              <TextInput
-                style={tw`bg-gray-100 p-4 rounded-xl mb-4`}
-                placeholder="Ad Soyad"
-                value={nameIn}
-                onChangeText={setNameIn}
-              />
-            )}
-            <TextInput
-              style={tw`bg-gray-100 p-4 rounded-xl mb-4`}
-              placeholder="E-posta"
-              autoCapitalize="none"
-              value={emailIn}
-              onChangeText={setEmailIn}
-            />
-            <TextInput
-              style={tw`bg-gray-100 p-4 rounded-xl mb-6`}
-              placeholder="Şifre"
-              secureTextEntry
-              value={passIn}
-              onChangeText={setPassIn}
-            />
-            <TouchableOpacity onPress={handleAuth} style={tw`bg-[#D25E38] py-4 rounded-xl items-center mb-4`}>
-              <Text style={tw`text-white font-bold text-lg`}>{isReg ? 'Kayıt Ol' : 'Giriş Yap'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setIsReg(!isReg); setAuthError(''); }}>
-              <Text style={tw`text-[#D25E38] font-bold text-center`}>
-                {isReg ? 'Zaten hesabın var mı? Giriş Yap' : 'Hesabın yok mu? Kayıt Ol'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Profil Modalı */}
-      <Modal visible={showProfile} animationType="slide" transparent>
-        <View style={tw`flex-1 justify-end bg-black/50`}>
-          <View style={tw`bg-white rounded-t-3xl p-6 items-center shadow-2xl relative`}>
-            <TouchableOpacity onPress={() => setShowProfile(false)} style={tw`absolute top-5 right-5`}>
-              <Text style={tw`font-bold text-gray-500 text-base`}>✕</Text>
-            </TouchableOpacity>
-            <Text style={tw`text-5xl mb-2 mt-4`}>👤</Text>
-            <Text style={tw`text-2xl font-bold text-gray-800`}>
-              {session?.user?.user_metadata?.full_name || 'Kullanıcı'}
-            </Text>
-            <Text style={tw`text-gray-500 mb-6`}>{session?.user?.email}</Text>
-            <TouchableOpacity
-              onPress={handleLogout}
-              style={tw`bg-red-50 w-full py-4 rounded-xl items-center border border-red-100`}
-            >
-              <Text style={tw`text-red-500 font-bold text-lg`}>Çıkış Yap</Text>
-            </TouchableOpacity>
           </View>
         </View>
       </Modal>
