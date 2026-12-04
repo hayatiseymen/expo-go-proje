@@ -129,7 +129,7 @@ export default function App() {
       <TouchableOpacity onPress={() => goDetail(item)}><Text style={tw`font-bold text-gray-800 mb-1`} numberOfLines={1}>{item.isim}</Text></TouchableOpacity>
       <Text style={tw`text-xs text-gray-500 mb-2`}>⭐ {item.rating}</Text>
       <View style={tw`flex-row justify-between items-center mt-auto`}>
-        <Text style={tw`font-extrabold text-[#D25E38] text-base`}>{Math.floor(item.id * 2 + 60)} ₺</Text>
+        <Text style={tw`font-extrabold text-[#D25E38] text-base`}>{Math.floor(item.id * 3 + 80)} ₺</Text>
         
         {session && (
           <TouchableOpacity onPress={() => addCart(item)} style={tw`bg-[#D25E38] w-8 h-8 rounded-full items-center justify-center`}><Text style={tw`text-white text-lg font-bold leading-5`}>+</Text></TouchableOpacity>

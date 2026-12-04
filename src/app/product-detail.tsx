@@ -6,6 +6,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import tw from 'twrnc';
 import { supabase } from '../lib/supabase';
 
+function parseStringArray(value: any): string[] {
+  if (Array.isArray(value)) return value.map(String).filter(Boolean);
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 export default function ProductDetail() {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -73,7 +86,6 @@ export default function ProductDetail() {
     }, [params.id])
   );
 
-  // Geldiği sayfayı kontrol edip doğru sekmeye geri döndüren fonksiyon
   const handleGoBack = async () => {
     const returnTo = await AsyncStorage.getItem('return_to');
     if (returnTo) {
@@ -122,36 +134,29 @@ export default function ProductDetail() {
     Alert.alert("Sepete Eklendi", `${item.isim} sepete eklendi!`);
   };
 
-  const ingredientsList = Array.isArray(item.ingredients)
-    ? item.ingredients
-    : typeof item.ingredients === 'string'
-    ? JSON.parse(item.ingredients || '[]')
-    : [];
-
-  const instructionsList = Array.isArray(item.instructions)
-    ? item.instructions
-    : typeof item.instructions === 'string'
-    ? JSON.parse(item.instructions || '[]')
-    : [];
+  const ingredientsList = parseStringArray(item.ingredients);
+  const instructionsList = parseStringArray(item.instructions);
+  const mealTypesList = parseStringArray(item.meal_type);
+  const tagsList = parseStringArray(item.tags);
 
   return (
     <View style={tw`flex-1 bg-white`}>
       <StatusBar style="light" />
-      
+
       <View style={tw`relative h-80`}>
         <Image source={{ uri: item.image }} style={tw`w-full h-full`} resizeMode="cover" />
         <View style={tw`absolute top-12 left-4 right-4 flex-row justify-between items-center`}>
           <TouchableOpacity onPress={handleGoBack} style={tw`bg-black/50 p-3 rounded-full`}>
             <Text style={tw`text-white text-lg font-bold`}>←</Text>
           </TouchableOpacity>
-          
+
           <View style={tw`flex-row gap-3`}>
             {session && (
               <TouchableOpacity onPress={toggleFavorite} style={tw`bg-black/50 p-3 rounded-full`}>
                 <Text>{isFav ? '❤️' : '🤍'}</Text>
               </TouchableOpacity>
             )}
-            
+
             {session && (
               <TouchableOpacity onPress={() => router.push('/cart')} style={tw`bg-black/50 p-3 rounded-full relative`}>
                 <Text style={tw`text-white text-lg`}>🛒</Text>
@@ -166,34 +171,88 @@ export default function ProductDetail() {
         </View>
       </View>
 
-      {/* Giriş yapılmışsa alt bar için mb-20 bırakır, giriş yapılmamışsa tam ekran (mb-0) uzanır */}
-      <ScrollView 
-        style={tw`flex-1 -mt-6 bg-white rounded-t-3xl px-5 pt-6 ${session ? 'mb-20' : ''}`} 
-        contentContainerStyle={tw`pb-6`}
+      <ScrollView
+        style={tw`flex-1 -mt-6 bg-white rounded-t-3xl px-5 pt-6 ${session ? 'mb-20' : ''}`}
+        contentContainerStyle={tw`pb-8`}
         showsVerticalScrollIndicator={false}
       >
+        {/* Başlık ve Fiyat */}
         <View style={tw`flex-row justify-between items-start mb-3`}>
-          <Text style={tw`text-2xl font-extrabold text-gray-800 flex-1 mr-4`}>{item.isim}</Text>
+          <View style={tw`flex-1 mr-4`}>
+            <Text style={tw`text-2xl font-extrabold text-gray-800`}>{item.isim}</Text>
+            {item.cuisine ? (
+              <Text style={tw`text-sm text-gray-500 font-medium mt-1`}>🌍 {item.cuisine} Mutfağı</Text>
+            ) : null}
+          </View>
           <Text style={tw`text-[#D25E38] text-2xl font-extrabold`}>{price} ₺</Text>
         </View>
 
-        <View style={tw`flex-row items-center mb-6 gap-3 flex-wrap`}>
-          <Text style={tw`bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-lg text-sm font-bold`}>⭐ {item.rating} ({item.review_count})</Text>
-          <Text style={tw`bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg text-sm font-medium`}>⏱️ {item.prep_time_minutes} dk</Text>
-          <Text style={tw`bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg text-sm font-medium`}>🔥 {item.calories_per_serving} kcal</Text>
-          <Text style={tw`bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg text-sm font-medium`}>🍳 {item.difficulty}</Text>
+        {/* Temel Bilgi Rozetleri */}
+        <View style={tw`flex-row items-center mb-5 gap-2 flex-wrap`}>
+          <Text style={tw`bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-lg text-sm font-bold`}>
+            ⭐ {item.rating} ({item.review_count})
+          </Text>
+          {item.servings ? (
+            <Text style={tw`bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-medium`}>
+              👥 {item.servings} Kişilik
+            </Text>
+          ) : null}
+          <Text style={tw`bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-medium`}>
+            ⏱️ Hazırlık: {item.prep_time_minutes} dk
+          </Text>
+          {item.cook_time_minutes !== undefined && item.cook_time_minutes !== null ? (
+            <Text style={tw`bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-medium`}>
+              🔥 Pişirme: {item.cook_time_minutes} dk
+            </Text>
+          ) : null}
+          <Text style={tw`bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-medium`}>
+            ⚡ {item.calories_per_serving} kcal
+          </Text>
+          <Text style={tw`bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-medium`}>
+            🍳 {item.difficulty}
+          </Text>
         </View>
 
+        {/* Öğün Rozetleri (meal_type) */}
+        {mealTypesList.length > 0 && (
+          <View style={tw`mb-5`}>
+            <Text style={tw`text-sm font-bold text-gray-500 mb-2`}>Öğün</Text>
+            <View style={tw`flex-row flex-wrap gap-2`}>
+              {mealTypesList.map((meal, idx) => (
+                <View key={idx} style={tw`bg-[#D25E38]/10 border border-[#D25E38]/20 px-3 py-1.5 rounded-full`}>
+                  <Text style={tw`text-[#D25E38] text-xs font-bold`}>🍽️ {meal}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Etiketler (tags) */}
+        {tagsList.length > 0 && (
+          <View style={tw`mb-6`}>
+            <Text style={tw`text-sm font-bold text-gray-500 mb-2`}>Etiketler</Text>
+            <View style={tw`flex-row flex-wrap gap-2`}>
+              {tagsList.map((tag, idx) => (
+                <View key={idx} style={tw`bg-gray-100 border border-gray-200 px-3 py-1 rounded-full`}>
+                  <Text style={tw`text-gray-600 text-xs font-semibold`}>#{tag}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Malzemeler */}
         <Text style={tw`text-lg font-bold text-gray-800 mb-3`}>Malzemeler</Text>
         <View style={tw`bg-gray-50 p-4 rounded-2xl mb-6 border border-gray-100`}>
           {ingredientsList.map((ing: string, i: number) => (
             <View key={i} style={tw`flex-row items-center mb-2`}>
               <View style={tw`w-2 h-2 bg-[#D25E38] rounded-full mr-3`} />
-              <Text style={tw`text-gray-700 text-base`}>{ing}</Text>
+              <Text style={tw`text-gray-700 text-base flex-1`}>{ing}</Text>
             </View>
           ))}
         </View>
 
+        {/* Hazırlanışı */}
         <Text style={tw`text-lg font-bold text-gray-800 mb-3`}>Hazırlanışı</Text>
         <View style={tw`mb-6`}>
           {instructionsList.map((inst: string, i: number) => (
