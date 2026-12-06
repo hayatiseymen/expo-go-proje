@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, ScrollView, Image, TouchableOpacity, DeviceEventEmitter, Alert } from 'react-native';
+import { View, Text, ScrollView, Image, TouchableOpacity, DeviceEventEmitter } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,9 +10,10 @@ import {
   fetchFavorites,
   toggleFavoriteInDb,
   fetchCart,
-  addToCartInDb,
   getCartTotalCount,
 } from '../lib/userData';
+import CartButton from '../components/CartButton';
+import { Ionicons } from '@expo/vector-icons';
 
 function parseStringArray(value: any): string[] {
   if (Array.isArray(value)) return value.map(String).filter(Boolean);
@@ -140,19 +141,15 @@ export default function ProductDetail() {
 
   const isFav = favorites.some(fav => fav.id === item.id);
   const price = calculatePrice(item.id);
+  const cartItem = cart.find(c => c.id === item.id);
+  const qty = cartItem ? cartItem.adet || 1 : 0;
+  const displayTotal = qty > 0 ? price * qty : price;
   const cartTotalCount = getCartTotalCount(cart);
 
   const toggleFavorite = async () => {
     if (!session?.user?.id) return;
     const updated = await toggleFavoriteInDb(session.user.id, item, favorites);
     setFavorites(updated);
-  };
-
-  const addToCart = async () => {
-    if (!session?.user?.id) return;
-    const updated = await addToCartInDb(session.user.id, item);
-    setCart(updated);
-    Alert.alert('Sepete Eklendi', `${item.isim} sepete eklendi!`);
   };
 
   const ingredientsList = parseStringArray(item.ingredients);
@@ -174,7 +171,11 @@ export default function ProductDetail() {
           <View style={tw`flex-row gap-3`}>
             {session && (
               <TouchableOpacity onPress={toggleFavorite} style={tw`bg-black/50 p-3 rounded-full`}>
-                <Text>{isFav ? '❤️' : '🤍'}</Text>
+                <Ionicons
+                  name={isFav ? 'heart' : 'heart-outline'}
+                  size={18}
+                  color={isFav ? '#EF4444' : '#9CA3AF'}
+                />
               </TouchableOpacity>
             )}
 
@@ -284,12 +285,19 @@ export default function ProductDetail() {
       {session && (
         <View style={tw`absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 flex-row items-center justify-between`}>
           <View>
-            <Text style={tw`text-gray-500 text-xs font-bold`}>Toplam Tutar</Text>
-            <Text style={tw`text-[#D25E38] text-xl font-extrabold`}>{price} ₺</Text>
+            <Text style={tw`text-gray-500 text-xs font-bold`}>
+              {qty > 0 ? `Toplam (${qty} adet)` : 'Toplam Tutar'}
+            </Text>
+            <Text style={tw`text-[#D25E38] text-xl font-extrabold`}>{displayTotal} ₺</Text>
           </View>
-          <TouchableOpacity onPress={addToCart} style={tw`bg-[#D25E38] px-8 py-4 rounded-xl`}>
-            <Text style={tw`text-white font-bold text-lg`}>Sepete Ekle</Text>
-          </TouchableOpacity>
+          <CartButton
+            item={item}
+            cart={cart}
+            session={session}
+            onRequireLogin={() => {}}
+            size="lg"
+            label="Sepete Ekle"
+          />
         </View>
       )}
     </View>

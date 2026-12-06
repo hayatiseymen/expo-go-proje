@@ -8,15 +8,20 @@ import {
   ScrollView,
   DeviceEventEmitter,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import tw from 'twrnc';
 import { supabase } from '../lib/supabase';
 import { fetchOrders, showToast } from '../lib/userData';
 
 type UserMenuProps = {
   openLoginSignal?: number;
+  hideLoginButton?: boolean;
 };
 
-export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
+export default function UserMenu({
+  openLoginSignal = 0,
+  hideLoginButton = false,
+}: UserMenuProps) {
   const [session, setSession] = useState<any>(null);
   const [showLogin, setShowLogin] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -133,10 +138,13 @@ export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
   return (
     <>
       {session ? (
-        <TouchableOpacity onPress={openProfileModal} style={tw`bg-gray-100 p-2 rounded-full`}>
-          <Text style={tw`text-lg`}>👤</Text>
+        <TouchableOpacity
+          onPress={openProfileModal}
+          style={tw`w-10 h-10 bg-gray-100 rounded-full items-center justify-center`}
+        >
+          <Ionicons name="person-outline" size={20} color="#374151" />
         </TouchableOpacity>
-      ) : (
+      ) : !hideLoginButton ? (
         <TouchableOpacity
           onPress={() => {
             setShowLogin(true);
@@ -147,7 +155,7 @@ export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
         >
           <Text style={tw`text-[#D25E38] font-bold text-sm`}>Giriş Yap</Text>
         </TouchableOpacity>
-      )}
+      ) : null}
 
       {/* Giriş / Kayıt Modalı */}
       <Modal visible={showLogin} animationType="slide" transparent>
@@ -155,8 +163,8 @@ export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
           <View style={tw`bg-white rounded-t-3xl p-6 shadow-2xl`}>
             <View style={tw`flex-row justify-between items-center mb-6`}>
               <Text style={tw`text-2xl font-bold text-gray-800`}>{isReg ? 'Kayıt Ol' : 'Giriş Yap'}</Text>
-              <TouchableOpacity onPress={() => setShowLogin(false)}>
-                <Text style={tw`font-bold text-gray-500 text-base`}>✕</Text>
+              <TouchableOpacity onPress={() => setShowLogin(false)} style={tw`p-1`}>
+                <Ionicons name="close" size={22} color="#6B7280" />
               </TouchableOpacity>
             </View>
 
@@ -217,23 +225,28 @@ export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
               <View style={tw`flex-row justify-between items-center mb-4`}>
                 <Text style={tw`text-xl font-bold text-gray-800`}>Hesabım</Text>
                 <TouchableOpacity onPress={() => setShowProfile(false)} style={tw`p-1`}>
-                  <Text style={tw`font-bold text-gray-500 text-base`}>✕</Text>
+                  <Ionicons name="close" size={22} color="#6B7280" />
                 </TouchableOpacity>
               </View>
 
               <View style={tw`flex-row bg-gray-100 p-1 rounded-xl`}>
                 <TouchableOpacity
                   onPress={() => setProfileTab('profil')}
-                  style={tw`flex-1 py-2.5 rounded-lg items-center ${
+                  style={tw`flex-1 py-2.5 rounded-lg flex-row items-center justify-center gap-1.5 ${
                     profileTab === 'profil' ? 'bg-white shadow-sm' : ''
                   }`}
                 >
+                  <Ionicons
+                    name={profileTab === 'profil' ? 'person' : 'person-outline'}
+                    size={15}
+                    color={profileTab === 'profil' ? '#D25E38' : '#6B7280'}
+                  />
                   <Text
                     style={tw`text-sm font-bold ${
                       profileTab === 'profil' ? 'text-[#D25E38]' : 'text-gray-500'
                     }`}
                   >
-                    👤 Profil
+                    Profil
                   </Text>
                 </TouchableOpacity>
 
@@ -242,16 +255,21 @@ export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
                     setProfileTab('siparisler');
                     loadUserOrders();
                   }}
-                  style={tw`flex-1 py-2.5 rounded-lg items-center ${
+                  style={tw`flex-1 py-2.5 rounded-lg flex-row items-center justify-center gap-1.5 ${
                     profileTab === 'siparisler' ? 'bg-white shadow-sm' : ''
                   }`}
                 >
+                  <Ionicons
+                    name={profileTab === 'siparisler' ? 'receipt' : 'receipt-outline'}
+                    size={15}
+                    color={profileTab === 'siparisler' ? '#D25E38' : '#6B7280'}
+                  />
                   <Text
                     style={tw`text-sm font-bold ${
                       profileTab === 'siparisler' ? 'text-[#D25E38]' : 'text-gray-500'
                     }`}
                   >
-                    📦 Siparişlerim ({orders.length})
+                    Siparişlerim ({orders.length})
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -259,7 +277,9 @@ export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
 
             {profileTab === 'profil' ? (
               <View style={tw`p-6 items-center`}>
-                <Text style={tw`text-5xl mb-2 mt-2`}>👤</Text>
+                <View style={tw`w-20 h-20 rounded-full bg-orange-50 items-center justify-center mb-3 mt-1`}>
+                  <Ionicons name="person" size={38} color="#D25E38" />
+                </View>
                 <Text style={tw`text-2xl font-bold text-gray-800`}>
                   {session?.user?.user_metadata?.full_name || 'Kullanıcı'}
                 </Text>
@@ -267,8 +287,9 @@ export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
 
                 <TouchableOpacity
                   onPress={handleLogout}
-                  style={tw`bg-red-50 w-full py-3.5 rounded-xl items-center border border-red-100`}
+                  style={tw`bg-red-50 w-full py-3.5 rounded-xl flex-row items-center justify-center gap-2 border border-red-100`}
                 >
+                  <Ionicons name="log-out-outline" size={18} color="#EF4444" />
                   <Text style={tw`text-red-500 font-bold text-base`}>Çıkış Yap</Text>
                 </TouchableOpacity>
               </View>
@@ -280,7 +301,9 @@ export default function UserMenu({ openLoginSignal = 0 }: UserMenuProps) {
                   </View>
                 ) : orders.length === 0 ? (
                   <View style={tw`py-12 items-center`}>
-                    <Text style={tw`text-4xl mb-3`}>🧾</Text>
+                    <View style={tw`w-16 h-16 rounded-full bg-gray-100 items-center justify-center mb-3`}>
+                      <Ionicons name="receipt-outline" size={30} color="#9CA3AF" />
+                    </View>
                     <Text style={tw`text-gray-500 font-medium`}>Henüz verilmiş bir siparişiniz yok.</Text>
                   </View>
                 ) : (

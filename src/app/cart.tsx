@@ -1,9 +1,18 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, ScrollView, Image, TouchableOpacity, DeviceEventEmitter, Modal } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import tw from 'twrnc';
-import { supabase } from '../lib/supabase';
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  Image,
+  TouchableOpacity,
+  DeviceEventEmitter,
+  Modal,
+} from "react-native";
+import { useRouter, useFocusEffect } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import tw from "twrnc";
+import { supabase } from "../lib/supabase";
 import {
   calculatePrice,
   fetchCart,
@@ -11,8 +20,8 @@ import {
   removeFromCartInDb,
   createOrderInDb,
   showToast,
-} from '../lib/userData';
-import UserMenu from '../components/UserMenu';
+} from "../lib/userData";
+import UserMenu from "../components/UserMenu";
 
 export default function Cart() {
   const router = useRouter();
@@ -37,16 +46,21 @@ export default function Cart() {
       }
     });
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      if (newSession?.user?.id) {
-        fetchCart(newSession.user.id).then(setCartItems);
-      } else {
-        setCartItems([]);
-      }
-    });
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, newSession) => {
+        setSession(newSession);
+        if (newSession?.user?.id) {
+          fetchCart(newSession.user.id).then(setCartItems);
+        } else {
+          setCartItems([]);
+        }
+      },
+    );
 
-    const cartListener = DeviceEventEmitter.addListener('cartUpdated', setCartItems);
+    const cartListener = DeviceEventEmitter.addListener(
+      "cartUpdated",
+      setCartItems,
+    );
 
     return () => {
       cartListener.remove();
@@ -59,12 +73,16 @@ export default function Cart() {
       if (session?.user?.id) {
         fetchCart(session.user.id).then(setCartItems);
       }
-    }, [session?.user?.id])
+    }, [session?.user?.id]),
   );
 
   const changeQuantity = async (productId: number, newAdet: number) => {
     if (!session?.user?.id) return;
-    const updated = await updateCartQuantityInDb(session.user.id, productId, newAdet);
+    const updated = await updateCartQuantityInDb(
+      session.user.id,
+      productId,
+      newAdet,
+    );
     setCartItems(updated);
   };
 
@@ -72,22 +90,27 @@ export default function Cart() {
     if (!session?.user?.id) return;
     const updated = await removeFromCartInDb(session.user.id, productId);
     setCartItems(updated);
-    showToast('Ürün sepetten çıkarıldı', 'info');
+    showToast("Ürün sepetten çıkarıldı", "info");
   };
 
   const totalPrice = cartItems.reduce(
-    (sum: number, item: any) => sum + calculatePrice(item.id) * (item.adet || 1),
-    0
+    (sum: number, item: any) =>
+      sum + calculatePrice(item.id) * (item.adet || 1),
+    0,
   );
 
   const handleOrderPress = async () => {
     if (!session?.user?.id || cartItems.length === 0 || submitting) return;
     setSubmitting(true);
-    const { error } = await createOrderInDb(session.user.id, cartItems, totalPrice);
+    const { error } = await createOrderInDb(
+      session.user.id,
+      cartItems,
+      totalPrice,
+    );
     setSubmitting(false);
 
     if (error) {
-      showToast('Sipariş kaydedilemedi: ' + error, 'error');
+      showToast("Sipariş kaydedilemedi: " + error, "error");
       return;
     }
 
@@ -97,26 +120,41 @@ export default function Cart() {
 
   const closeAndGoHome = () => {
     setShowSuccessModal(false);
-    router.push('/');
+    router.push("/");
   };
 
   const goDetail = async (item: any) => {
-    await AsyncStorage.setItem('selected_product', JSON.stringify(item));
-    await AsyncStorage.setItem('return_to', '/cart');
-    router.push('/product-detail');
+    await AsyncStorage.setItem("selected_product", JSON.stringify(item));
+    await AsyncStorage.setItem("return_to", "/cart");
+    router.push("/product-detail");
   };
 
   return (
     <View style={tw`flex-1 bg-white pt-12`}>
-      <View style={tw`flex-row justify-between items-center mb-6 px-5`}>
-        <Text style={tw`text-2xl font-bold text-[#D25E38]`}>Sepetim</Text>
-        <UserMenu openLoginSignal={loginSignal} />
+      <View
+        style={tw`flex-row justify-between items-center px-5 pb-3 mb-4 border-b border-gray-100`}
+      >
+        <View>
+          <Text style={tw`text-2xl font-extrabold text-gray-900`}>Sepet</Text>
+          {session && cartItems.length > 0 && (
+            <Text style={tw`text-xs text-gray-400 font-medium`}>
+              {cartItems.length} çeşit ürün
+            </Text>
+          )}
+        </View>
+        <UserMenu openLoginSignal={loginSignal} hideLoginButton />
       </View>
-
+      
       {!session ? (
         <View style={tw`flex-1 items-center justify-center px-6`}>
-          <Text style={tw`text-5xl mb-4`}>🔒</Text>
-          <Text style={tw`text-gray-600 text-base text-center font-medium mb-5`}>
+          <View
+            style={tw`w-20 h-20 rounded-full bg-orange-50 items-center justify-center mb-4`}
+          >
+            <Ionicons name="lock-closed-outline" size={36} color="#D25E38" />
+          </View>
+          <Text
+            style={tw`text-gray-600 text-base text-center font-medium mb-5`}
+          >
             Sepetinizi görmek ve sipariş vermek için giriş yapın.
           </Text>
           <TouchableOpacity
@@ -131,12 +169,22 @@ export default function Cart() {
           <Text style={tw`text-gray-500 text-base`}>Yükleniyor...</Text>
         </View>
       ) : cartItems.length === 0 ? (
-        <View style={tw`flex-1 items-center justify-center`}>
-          <Text style={tw`text-5xl mb-4`}>🛒</Text>
-          <Text style={tw`text-gray-500 text-lg`}>Sepetiniz şu an boş.</Text>
+        <View style={tw`flex-1 items-center justify-center px-6`}>
+          <View
+            style={tw`w-20 h-20 rounded-full bg-orange-50 items-center justify-center mb-4`}
+          >
+            <Ionicons name="bag-handle-outline" size={38} color="#D25E38" />
+          </View>
+          <Text style={tw`text-gray-500 text-base font-medium`}>
+            Sepetiniz şu an boş.
+          </Text>
         </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} style={tw`flex-1 px-5`}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          style={tw`flex-1 px-5`}
+          contentContainerStyle={tw`pb-28`}
+        >
           {cartItems.map((item: any) => {
             const adet = item.adet || 1;
             const unitPrice = calculatePrice(item.id);
@@ -146,16 +194,24 @@ export default function Cart() {
                 style={tw`flex-row bg-gray-50 p-3 rounded-2xl mb-4 border border-gray-100 items-center`}
               >
                 <TouchableOpacity onPress={() => goDetail(item)}>
-                  <Image source={{ uri: item.image }} style={tw`w-20 h-20 rounded-xl mr-4`} />
+                  <Image
+                    source={{ uri: item.image }}
+                    style={tw`w-20 h-20 rounded-xl mr-4`}
+                  />
                 </TouchableOpacity>
 
                 <View style={tw`flex-1`}>
                   <TouchableOpacity onPress={() => goDetail(item)}>
-                    <Text style={tw`font-bold text-gray-800 text-base mb-1`} numberOfLines={1}>
+                    <Text
+                      style={tw`font-bold text-gray-800 text-base mb-1`}
+                      numberOfLines={1}
+                    >
                       {item.isim}
                     </Text>
                   </TouchableOpacity>
-                  <Text style={tw`text-[#D25E38] font-extrabold text-base mb-2`}>
+                  <Text
+                    style={tw`text-[#D25E38] font-extrabold text-base mb-2`}
+                  >
                     {unitPrice * adet} ₺
                   </Text>
 
@@ -178,26 +234,30 @@ export default function Cart() {
 
                 <TouchableOpacity
                   onPress={() => removeItem(item.id)}
-                  style={tw`p-2 bg-red-100 rounded-full ml-2`}
+                  style={tw`w-9 h-9 bg-red-50 border border-red-100 rounded-full items-center justify-center ml-2`}
                 >
-                  <Text style={tw`text-red-600 text-sm font-bold`}>🗑️</Text>
+                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
                 </TouchableOpacity>
               </View>
             );
           })}
 
-          <View style={tw`border-t border-gray-200 mt-4 pt-4 mb-10`}>
+          <View style={tw`border-t border-gray-200 mt-4 pt-4`}>
             <View style={tw`flex-row justify-between mb-4`}>
-              <Text style={tw`text-lg font-bold text-gray-800`}>Toplam Tutar:</Text>
-              <Text style={tw`text-xl font-extrabold text-[#D25E38]`}>{totalPrice} ₺</Text>
+              <Text style={tw`text-lg font-bold text-gray-800`}>
+                Toplam Tutar:
+              </Text>
+              <Text style={tw`text-xl font-extrabold text-[#D25E38]`}>
+                {totalPrice} ₺
+              </Text>
             </View>
             <TouchableOpacity
               onPress={handleOrderPress}
               disabled={submitting}
-              style={tw`bg-[#D25E38] py-4 rounded-xl items-center ${submitting ? 'opacity-60' : ''}`}
+              style={tw`bg-[#D25E38] py-4 rounded-xl items-center ${submitting ? "opacity-60" : ""}`}
             >
               <Text style={tw`text-white font-bold text-lg`}>
-                {submitting ? 'Sipariş Kaydediliyor...' : 'Siparişi Tamamla'}
+                {submitting ? "Sipariş Kaydediliyor..." : "Siparişi Tamamla"}
               </Text>
             </TouchableOpacity>
           </View>
@@ -206,13 +266,24 @@ export default function Cart() {
 
       <Modal visible={showSuccessModal} transparent animationType="fade">
         <View style={tw`flex-1 bg-black/60 justify-center items-center px-5`}>
-          <View style={tw`bg-white p-8 rounded-3xl items-center w-full max-w-sm shadow-2xl`}>
-            <Text style={tw`text-6xl mb-4`}>🎉</Text>
-            <Text style={tw`text-2xl font-extrabold text-gray-800 mb-3 text-center`}>
+          <View
+            style={tw`bg-white p-8 rounded-3xl items-center w-full max-w-sm shadow-2xl`}
+          >
+            <View
+              style={tw`w-20 h-20 rounded-full bg-emerald-50 items-center justify-center mb-4`}
+            >
+              <Ionicons name="checkmark-circle" size={48} color="#10B981" />
+            </View>
+            <Text
+              style={tw`text-2xl font-extrabold text-gray-800 mb-3 text-center`}
+            >
               Siparişiniz Alındı!
             </Text>
-            <Text style={tw`text-gray-500 text-center text-base mb-8 leading-6`}>
-              Siparişiniz kaydedildi. Geçmiş siparişlerinizi sağ üstteki profil ikonundan takip edebilirsiniz.
+            <Text
+              style={tw`text-gray-500 text-center text-base mb-8 leading-6`}
+            >
+              Siparişiniz kaydedildi. Geçmiş siparişlerinizi sağ üstteki profil
+              ikonundan takip edebilirsiniz.
             </Text>
             <TouchableOpacity
               onPress={closeAndGoHome}

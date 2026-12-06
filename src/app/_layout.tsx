@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Tabs } from 'expo-router';
-import { Text, View, DeviceEventEmitter } from 'react-native';
+import { Text, View, DeviceEventEmitter, Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import tw from 'twrnc';
 import { supabase } from '../lib/supabase';
 import { fetchCart, getCartTotalCount } from '../lib/userData';
 
-function CartIcon({ focused }: { focused: boolean }) {
+function CartIcon({ focused, color }: { focused: boolean; color: any }) {
   const [cartCount, setCartCount] = useState(0);
 
   useEffect(() => {
@@ -37,11 +38,32 @@ function CartIcon({ focused }: { focused: boolean }) {
   }, []);
 
   return (
-    <View style={tw`relative`}>
-      <Text style={tw`text-2xl ${focused ? '' : 'opacity-60'}`}>🛒</Text>
+    <View style={tw`relative items-center justify-center w-8 h-6`}>
+      <Ionicons
+        name={focused ? 'bag-handle' : 'bag-handle-outline'}
+        size={22}
+        color={color as string}
+      />
       {cartCount > 0 && (
-        <View style={tw`absolute -top-1 -right-2 bg-[#D25E38] min-w-4 h-4 px-1 rounded-full items-center justify-center`}>
-          <Text style={tw`text-white text-[9px] font-bold`}>{cartCount}</Text>
+        <View
+          style={{
+            position: 'absolute',
+            top: -3,
+            right: 0,
+            backgroundColor: '#D25E38',
+            minWidth: 16,
+            height: 16,
+            paddingHorizontal: 4,
+            borderRadius: 999,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderWidth: 1.5,
+            borderColor: '#FFFFFF',
+          }}
+        >
+          <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800', lineHeight: 11 }}>
+            {cartCount}
+          </Text>
         </View>
       )}
     </View>
@@ -90,42 +112,78 @@ function ToastBanner() {
 
 export default function Layout() {
   return (
-    <View style={tw`flex-1`}>
+    <View style={tw`flex-1 bg-[#F9FAFB]`}>
       <Tabs
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: '#D25E38',
           tabBarInactiveTintColor: '#6B7280',
-          tabBarStyle: tw`bg-white pt-2 h-16 border-t border-gray-200 shadow-lg`,
-          tabBarLabelStyle: tw`font-bold text-[10px] mb-1`,
+          tabBarStyle: {
+            position: 'absolute',
+            bottom: Platform.OS === 'ios' ? 24 : 18,
+            marginHorizontal: 14,
+            height: 68,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 34,
+            borderTopWidth: 0,
+            paddingTop: 0,
+            paddingBottom: 0,
+            elevation: 10,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.12,
+            shadowRadius: 14,
+          },
+          tabBarItemStyle: {
+            height: 68,
+            paddingVertical: 8,
+            justifyContent: 'center',
+            alignItems: 'center',
+          },
+          tabBarIconStyle: {
+            marginBottom: 2,
+          },
+          tabBarLabelStyle: {
+            fontSize: 11,
+            lineHeight: 15,
+            fontWeight: '700',
+            marginTop: 0,
+            marginBottom: 0,
+          },
         }}
       >
         <Tabs.Screen
           name="index"
           options={{
             title: 'Ana Sayfa',
-            tabBarIcon: ({ focused }) => <Text style={tw`text-2xl ${focused ? '' : 'opacity-60'}`}>🏠</Text>,
+            tabBarIcon: ({ focused, color }) => (
+              <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color as string} />
+            ),
           }}
         />
         <Tabs.Screen
           name="product"
           options={{
-            title: 'Tüm Menü',
-            tabBarIcon: ({ focused }) => <Text style={tw`text-2xl ${focused ? '' : 'opacity-60'}`}>🍔</Text>,
+            title: 'Keşfet',
+            tabBarIcon: ({ focused, color }) => (
+              <Ionicons name={focused ? 'restaurant' : 'restaurant-outline'} size={22} color={color as string} />
+            ),
           }}
         />
         <Tabs.Screen
           name="favorites"
           options={{
             title: 'Favoriler',
-            tabBarIcon: ({ focused }) => <Text style={tw`text-2xl ${focused ? '' : 'opacity-60'}`}>❤️</Text>,
+            tabBarIcon: ({ focused, color }) => (
+              <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color as string} />
+            ),
           }}
         />
         <Tabs.Screen
           name="cart"
           options={{
-            title: 'Sepetim',
-            tabBarIcon: ({ focused }) => <CartIcon focused={focused} />,
+            title: 'Sepet',
+            tabBarIcon: ({ focused, color }) => <CartIcon focused={focused} color={color} />,
           }}
         />
         <Tabs.Screen
