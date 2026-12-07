@@ -6,6 +6,7 @@ import {
   Image,
   TouchableOpacity,
   DeviceEventEmitter,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -135,7 +136,10 @@ export default function Favorites() {
         </View>
       ) : loading ? (
         <View style={tw`flex-1 items-center justify-center`}>
-          <Text style={tw`text-gray-500 text-base`}>Yükleniyor...</Text>
+          <ActivityIndicator size="large" color="#D25E38" style={tw`mb-3`} />
+          <Text style={tw`text-gray-500 text-sm font-medium`}>
+            Yükleniyor...
+          </Text>
         </View>
       ) : favorites.length === 0 ? (
         <View style={tw`flex-1 items-center justify-center px-6`}>
@@ -144,9 +148,21 @@ export default function Favorites() {
           >
             <Ionicons name="heart-outline" size={38} color="#EF4444" />
           </View>
-          <Text style={tw`text-gray-500 text-lg`}>
-            Henüz favori yemeğin yok.
+          <Text style={tw`text-gray-800 text-lg font-bold mb-1`}>
+            Henüz favori yemeğin yok
           </Text>
+          <Text style={tw`text-gray-500 text-sm text-center mb-6`}>
+            Beğendiğin lezzetleri kalp ikonuna dokunarak buraya kaydedebilirsin.
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push("/product")}
+            style={tw`bg-[#D25E38] px-7 py-3.5 rounded-xl flex-row items-center gap-2`}
+          >
+            <Ionicons name="restaurant-outline" size={18} color="#FFFFFF" />
+            <Text style={tw`text-white font-bold text-base`}>
+              Lezzetleri Keşfet
+            </Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <ScrollView
@@ -182,28 +198,48 @@ export default function Favorites() {
                   <View
                     style={tw`flex-row flex-wrap items-center gap-1 mb-2.5`}
                   >
-                    <Text
-                      style={tw`text-[10px] text-yellow-700 font-bold bg-yellow-100 px-1.5 py-0.5 rounded-md overflow-hidden`}
+                    <View
+                      style={tw`flex-row items-center gap-0.5 bg-yellow-100 px-1.5 py-0.5 rounded-md`}
                     >
-                      ⭐ {item.rating}
-                    </Text>
-                    <Text
-                      style={tw`text-[10px] text-gray-600 font-medium bg-white border border-gray-200 px-1.5 py-0.5 rounded-md overflow-hidden`}
-                    >
-                      ⏱️ {totalTime} dk
-                    </Text>
-                    {item.servings ? (
-                      <Text
-                        style={tw`text-[10px] text-gray-600 font-medium bg-white border border-gray-200 px-1.5 py-0.5 rounded-md overflow-hidden`}
-                      >
-                        👥 {item.servings} Kişilik
+                      <Ionicons name="star" size={10} color="#CA8A04" />
+                      <Text style={tw`text-[10px] text-yellow-700 font-bold`}>
+                        {item.rating}
                       </Text>
-                    ) : null}
-                    <Text
-                      style={tw`text-[10px] text-gray-600 font-medium bg-white border border-gray-200 px-1.5 py-0.5 rounded-md overflow-hidden`}
+                    </View>
+                    <View
+                      style={tw`flex-row items-center gap-0.5 bg-white border border-gray-200 px-1.5 py-0.5 rounded-md`}
                     >
-                      🔥 {item.calories_per_serving} kcal
-                    </Text>
+                      <Ionicons name="time-outline" size={10} color="#4B5563" />
+                      <Text style={tw`text-[10px] text-gray-600 font-medium`}>
+                        {totalTime} dk
+                      </Text>
+                    </View>
+                    {item.servings ? (
+                      <View
+                        style={tw`flex-row items-center gap-0.5 bg-white border border-gray-200 px-1.5 py-0.5 rounded-md`}
+                      >
+                        <Ionicons
+                          name="people-outline"
+                          size={10}
+                          color="#4B5563"
+                        />
+                        <Text style={tw`text-[10px] text-gray-600 font-medium`}>
+                          {item.servings} Kişilik
+                        </Text>
+                      </View>
+                    ) : null}
+                    <View
+                      style={tw`flex-row items-center gap-0.5 bg-white border border-gray-200 px-1.5 py-0.5 rounded-md`}
+                    >
+                      <Ionicons
+                        name="flame-outline"
+                        size={10}
+                        color="#EA580C"
+                      />
+                      <Text style={tw`text-[10px] text-gray-600 font-medium`}>
+                        {item.calories_per_serving} kcal
+                      </Text>
+                    </View>
                   </View>
 
                   <View style={tw`flex-row justify-between items-center`}>

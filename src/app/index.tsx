@@ -161,28 +161,32 @@ export default function App() {
       </TouchableOpacity>
 
       <View style={tw`flex-row flex-wrap items-center gap-1 mb-2.5`}>
-        <Text
-          style={tw`text-[10px] text-yellow-700 font-bold bg-yellow-100 px-1.5 py-0.5 rounded-md overflow-hidden`}
-        >
-          ⭐ {item.rating}
-        </Text>
-        <Text
-          style={tw`text-[10px] text-gray-600 font-medium bg-gray-100 px-1.5 py-0.5 rounded-md overflow-hidden`}
-        >
-          ⏱️ {getTotalTime(item)} dk
-        </Text>
-        {item.servings ? (
-          <Text
-            style={tw`text-[10px] text-gray-600 font-medium bg-gray-100 px-1.5 py-0.5 rounded-md overflow-hidden`}
-          >
-            👥 {item.servings} Kişilik
+        <View style={tw`flex-row items-center gap-0.5 bg-yellow-100 px-1.5 py-0.5 rounded-md`}>
+          <Ionicons name="star" size={10} color="#CA8A04" />
+          <Text style={tw`text-[10px] text-yellow-700 font-bold`}>
+            {item.rating}
           </Text>
+        </View>
+        <View style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}>
+          <Ionicons name="time-outline" size={10} color="#4B5563" />
+          <Text style={tw`text-[10px] text-gray-600 font-medium`}>
+            {getTotalTime(item)} dk
+          </Text>
+        </View>
+        {item.servings ? (
+          <View style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}>
+            <Ionicons name="people-outline" size={10} color="#4B5563" />
+            <Text style={tw`text-[10px] text-gray-600 font-medium`}>
+              {item.servings} Kişilik
+            </Text>
+          </View>
         ) : null}
-        <Text
-          style={tw`text-[10px] text-gray-600 font-medium bg-gray-100 px-1.5 py-0.5 rounded-md overflow-hidden`}
-        >
-          🔥 {item.calories_per_serving} kcal
-        </Text>
+        <View style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}>
+          <Ionicons name="flame-outline" size={10} color="#EA580C" />
+          <Text style={tw`text-[10px] text-gray-600 font-medium`}>
+            {item.calories_per_serving} kcal
+          </Text>
+        </View>
       </View>
 
       <View style={tw`flex-row justify-between items-center mt-auto`}>
@@ -228,7 +232,7 @@ export default function App() {
 
       <ScrollView
         style={tw`flex-1`}
-        contentContainerStyle={tw`pb-6`}
+        contentContainerStyle={tw`pb-28`}
         showsVerticalScrollIndicator={false}
       >
         <View style={tw`px-5 mt-3`}>
@@ -250,7 +254,7 @@ export default function App() {
             />
             {search.length > 0 && (
               <TouchableOpacity onPress={() => setSearch("")}>
-                <Text style={tw`text-gray-400 font-bold`}>✕</Text>
+                <Ionicons name="close-circle" size={18} color="#9CA3AF" />
               </TouchableOpacity>
             )}
           </View>
@@ -274,7 +278,7 @@ export default function App() {
             <Text style={tw`px-5 mt-4 text-xl font-bold text-gray-800 mb-3`}>
               Öne Çıkanlar
             </Text>
-            
+
             <ScrollView
               ref={scrollRef}
               horizontal
@@ -327,28 +331,32 @@ export default function App() {
                     <View
                       style={tw`flex-row flex-wrap items-center gap-1.5 mb-3`}
                     >
-                      <Text
-                        style={tw`text-xs text-yellow-700 font-bold bg-yellow-100 px-2 py-1 rounded-md overflow-hidden`}
-                      >
-                        ⭐ {item.rating}
-                      </Text>
-                      <Text
-                        style={tw`text-xs text-gray-600 font-medium bg-gray-100 px-2 py-1 rounded-md overflow-hidden`}
-                      >
-                        ⏱️ {getTotalTime(item)} dk
-                      </Text>
-                      {item.servings ? (
-                        <Text
-                          style={tw`text-xs text-gray-600 font-medium bg-gray-100 px-2 py-1 rounded-md overflow-hidden`}
-                        >
-                          👥 {item.servings} Kişilik
+                      <View style={tw`flex-row items-center gap-1 bg-yellow-100 px-2 py-1 rounded-md`}>
+                        <Ionicons name="star" size={12} color="#CA8A04" />
+                        <Text style={tw`text-xs text-yellow-700 font-bold`}>
+                          {item.rating}
                         </Text>
+                      </View>
+                      <View style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}>
+                        <Ionicons name="time-outline" size={12} color="#4B5563" />
+                        <Text style={tw`text-xs text-gray-600 font-medium`}>
+                          {getTotalTime(item)} dk
+                        </Text>
+                      </View>
+                      {item.servings ? (
+                        <View style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}>
+                          <Ionicons name="people-outline" size={12} color="#4B5563" />
+                          <Text style={tw`text-xs text-gray-600 font-medium`}>
+                            {item.servings} Kişilik
+                          </Text>
+                        </View>
                       ) : null}
-                      <Text
-                        style={tw`text-xs text-gray-600 font-medium bg-gray-100 px-2 py-1 rounded-md overflow-hidden`}
-                      >
-                        🔥 {item.calories_per_serving} kcal
-                      </Text>
+                      <View style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}>
+                        <Ionicons name="flame-outline" size={12} color="#EA580C" />
+                        <Text style={tw`text-xs text-gray-600 font-medium`}>
+                          {item.calories_per_serving} kcal
+                        </Text>
+                      </View>
                     </View>
 
                     <View style={tw`flex-row justify-between items-center`}>

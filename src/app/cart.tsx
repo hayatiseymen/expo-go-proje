@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   DeviceEventEmitter,
   Modal,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -144,7 +145,7 @@ export default function Cart() {
         </View>
         <UserMenu openLoginSignal={loginSignal} hideLoginButton />
       </View>
-      
+
       {!session ? (
         <View style={tw`flex-1 items-center justify-center px-6`}>
           <View
@@ -166,7 +167,10 @@ export default function Cart() {
         </View>
       ) : loading ? (
         <View style={tw`flex-1 items-center justify-center`}>
-          <Text style={tw`text-gray-500 text-base`}>Yükleniyor...</Text>
+          <ActivityIndicator size="large" color="#D25E38" style={tw`mb-3`} />
+          <Text style={tw`text-gray-500 text-sm font-medium`}>
+            Yükleniyor...
+          </Text>
         </View>
       ) : cartItems.length === 0 ? (
         <View style={tw`flex-1 items-center justify-center px-6`}>
@@ -175,9 +179,21 @@ export default function Cart() {
           >
             <Ionicons name="bag-handle-outline" size={38} color="#D25E38" />
           </View>
-          <Text style={tw`text-gray-500 text-base font-medium`}>
-            Sepetiniz şu an boş.
+          <Text style={tw`text-gray-800 text-lg font-bold mb-1`}>
+            Sepetiniz şu an boş
           </Text>
+          <Text style={tw`text-gray-500 text-sm text-center mb-6`}>
+            Menüdeki lezzetleri keşfedip sepetine ekleyebilirsin.
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push("/product")}
+            style={tw`bg-[#D25E38] px-7 py-3.5 rounded-xl flex-row items-center gap-2`}
+          >
+            <Ionicons name="restaurant-outline" size={18} color="#FFFFFF" />
+            <Text style={tw`text-white font-bold text-base`}>
+              Lezzetleri Keşfet
+            </Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <ScrollView
@@ -264,7 +280,12 @@ export default function Cart() {
         </ScrollView>
       )}
 
-      <Modal visible={showSuccessModal} transparent animationType="fade">
+      <Modal
+        visible={showSuccessModal}
+        transparent
+        animationType="fade"
+        onRequestClose={closeAndGoHome}
+      >
         <View style={tw`flex-1 bg-black/60 justify-center items-center px-5`}>
           <View
             style={tw`bg-white p-8 rounded-3xl items-center w-full max-w-sm shadow-2xl`}

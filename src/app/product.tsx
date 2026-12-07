@@ -372,6 +372,7 @@ export default function Product() {
       }`}
     >
       <Text
+        numberOfLines={1}
         style={tw`text-xs font-semibold ${selected ? "text-white" : "text-gray-700"}`}
       >
         {label}
@@ -417,8 +418,8 @@ export default function Product() {
             onChangeText={setSearch}
           />
           {search.length > 0 && (
-            <TouchableOpacity onPress={() => setSearch("")} style={tw`p-1`}>
-              <Text style={tw`text-gray-400 font-bold text-xs`}>✕</Text>
+            <TouchableOpacity onPress={() => setSearch("")} style={tw`p-0.5`}>
+              <Ionicons name="close-circle" size={18} color="#9CA3AF" />
             </TouchableOpacity>
           )}
         </View>
@@ -529,31 +530,58 @@ export default function Product() {
                 </TouchableOpacity>
 
                 <View style={tw`flex-row flex-wrap items-center gap-1.5 mb-4`}>
-                  <Text
-                    style={tw`text-xs text-yellow-700 font-bold bg-yellow-100 px-2 py-1 rounded-md overflow-hidden`}
+                  <View
+                    style={tw`flex-row items-center gap-1 bg-yellow-100 px-2 py-1 rounded-md`}
                   >
-                    ⭐ {item.rating}
-                  </Text>
-                  <Text
-                    style={tw`text-xs text-gray-600 font-medium bg-gray-100 px-2 py-1 rounded-md overflow-hidden`}
+                    <Ionicons name="star" size={12} color="#CA8A04" />
+                    <Text style={tw`text-xs text-yellow-700 font-bold`}>
+                      {item.rating}
+                    </Text>
+                  </View>
+                  <View
+                    style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
                   >
-                    ⏱️ {totalTime} dk
-                  </Text>
-                  <Text
-                    style={tw`text-xs text-gray-600 font-medium bg-gray-100 px-2 py-1 rounded-md overflow-hidden`}
+                    <Ionicons name="time-outline" size={12} color="#4B5563" />
+                    <Text style={tw`text-xs text-gray-600 font-medium`}>
+                      {totalTime} dk
+                    </Text>
+                  </View>
+                  {item.servings ? (
+                    <View
+                      style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                    >
+                      <Ionicons
+                        name="people-outline"
+                        size={12}
+                        color="#4B5563"
+                      />
+                      <Text style={tw`text-xs text-gray-600 font-medium`}>
+                        {item.servings} Kişilik
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View
+                    style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
                   >
-                    👥 {item.servings} Kişilik
-                  </Text>
-                  <Text
-                    style={tw`text-xs text-gray-600 font-medium bg-gray-100 px-2 py-1 rounded-md overflow-hidden`}
-                  >
-                    🔥 {item.calories_per_serving} kcal
-                  </Text>
-                  <Text
-                    style={tw`text-xs text-gray-600 font-medium bg-gray-100 px-2 py-1 rounded-md overflow-hidden`}
-                  >
-                    🍳 {item.difficulty}
-                  </Text>
+                    <Ionicons name="flame-outline" size={12} color="#EA580C" />
+                    <Text style={tw`text-xs text-gray-600 font-medium`}>
+                      {item.calories_per_serving} kcal
+                    </Text>
+                  </View>
+                  {item.difficulty ? (
+                    <View
+                      style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                    >
+                      <Ionicons
+                        name="speedometer-outline"
+                        size={12}
+                        color="#4B5563"
+                      />
+                      <Text style={tw`text-xs text-gray-600 font-medium`}>
+                        {item.difficulty}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
 
                 <View style={tw`flex-row justify-between items-center`}>
@@ -575,7 +603,12 @@ export default function Product() {
         }}
       />
 
-      <Modal visible={showFilterModal} animationType="slide" transparent>
+      <Modal
+        visible={showFilterModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowFilterModal(false)}
+      >
         <View style={tw`flex-1 justify-end bg-black/50`}>
           <View style={tw`bg-white rounded-t-3xl max-h-[85%] overflow-hidden`}>
             <View
@@ -588,7 +621,7 @@ export default function Product() {
                 onPress={() => setShowFilterModal(false)}
                 style={tw`p-1`}
               >
-                <Text style={tw`font-bold text-gray-500 text-base`}>✕</Text>
+                <Ionicons name="close" size={22} color="#6B7280" />
               </TouchableOpacity>
             </View>
 
