@@ -7,6 +7,8 @@ import {
   Image,
   TouchableOpacity,
   DeviceEventEmitter,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
@@ -46,6 +48,8 @@ export default function App() {
   const scrollRef = useRef<any>(null);
   const [featured, setFeatured] = useState<Product[]>([]);
   const [allItems, setAllItems] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [cart, setCart] = useState<any[]>([]);
   const [favorites, setFavorites] = useState<any[]>([]);
   const [loginSignal, setLoginSignal] = useState(0);
@@ -95,7 +99,22 @@ export default function App() {
       setFeatured(shuf.slice(0, 5));
       setAllItems(shuf.slice(5));
     }
+    setLoading(false);
   }
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchProducts();
+    if (session?.user?.id) {
+      const [favs, crt] = await Promise.all([
+        fetchFavorites(session.user.id),
+        fetchCart(session.user.id),
+      ]);
+      setFavorites(favs);
+      setCart(crt);
+    }
+    setRefreshing(false);
+  };
 
   const getTotalTime = (item: Product) =>
     (item.prep_time_minutes ?? 0) + (item.cook_time_minutes ?? 0);
@@ -161,27 +180,35 @@ export default function App() {
       </TouchableOpacity>
 
       <View style={tw`flex-row flex-wrap items-center gap-1 mb-2.5`}>
-        <View style={tw`flex-row items-center gap-0.5 bg-yellow-100 px-1.5 py-0.5 rounded-md`}>
+        <View
+          style={tw`flex-row items-center gap-0.5 bg-yellow-100 px-1.5 py-0.5 rounded-md`}
+        >
           <Ionicons name="star" size={10} color="#CA8A04" />
           <Text style={tw`text-[10px] text-yellow-700 font-bold`}>
             {item.rating}
           </Text>
         </View>
-        <View style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}>
+        <View
+          style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}
+        >
           <Ionicons name="time-outline" size={10} color="#4B5563" />
           <Text style={tw`text-[10px] text-gray-600 font-medium`}>
             {getTotalTime(item)} dk
           </Text>
         </View>
         {item.servings ? (
-          <View style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}>
+          <View
+            style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}
+          >
             <Ionicons name="people-outline" size={10} color="#4B5563" />
             <Text style={tw`text-[10px] text-gray-600 font-medium`}>
               {item.servings} Kişilik
             </Text>
           </View>
         ) : null}
-        <View style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}>
+        <View
+          style={tw`flex-row items-center gap-0.5 bg-gray-100 px-1.5 py-0.5 rounded-md`}
+        >
           <Ionicons name="flame-outline" size={10} color="#EA580C" />
           <Text style={tw`text-[10px] text-gray-600 font-medium`}>
             {item.calories_per_serving} kcal
@@ -234,6 +261,14 @@ export default function App() {
         style={tw`flex-1`}
         contentContainerStyle={tw`pb-28`}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#D25E38"]}
+            tintColor="#D25E38"
+          />
+        }
       >
         <View style={tw`px-5 mt-3`}>
           <View
@@ -260,7 +295,14 @@ export default function App() {
           </View>
         </View>
 
-        {search.length > 0 ? (
+        {loading ? (
+          <View style={tw`py-24 items-center justify-center`}>
+            <ActivityIndicator size="large" color="#D25E38" style={tw`mb-3`} />
+            <Text style={tw`text-gray-500 text-sm font-medium`}>
+              Lezzetler yükleniyor...
+            </Text>
+          </View>
+        ) : search.length > 0 ? (
           <View style={tw`mt-6 px-5`}>
             <Text style={tw`text-xl font-bold text-gray-800 mb-4`}>
               Arama Sonuçları ({results.length})
@@ -331,28 +373,48 @@ export default function App() {
                     <View
                       style={tw`flex-row flex-wrap items-center gap-1.5 mb-3`}
                     >
-                      <View style={tw`flex-row items-center gap-1 bg-yellow-100 px-2 py-1 rounded-md`}>
+                      <View
+                        style={tw`flex-row items-center gap-1 bg-yellow-100 px-2 py-1 rounded-md`}
+                      >
                         <Ionicons name="star" size={12} color="#CA8A04" />
                         <Text style={tw`text-xs text-yellow-700 font-bold`}>
                           {item.rating}
                         </Text>
                       </View>
-                      <View style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}>
-                        <Ionicons name="time-outline" size={12} color="#4B5563" />
+                      <View
+                        style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                      >
+                        <Ionicons
+                          name="time-outline"
+                          size={12}
+                          color="#4B5563"
+                        />
                         <Text style={tw`text-xs text-gray-600 font-medium`}>
                           {getTotalTime(item)} dk
                         </Text>
                       </View>
                       {item.servings ? (
-                        <View style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}>
-                          <Ionicons name="people-outline" size={12} color="#4B5563" />
+                        <View
+                          style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                        >
+                          <Ionicons
+                            name="people-outline"
+                            size={12}
+                            color="#4B5563"
+                          />
                           <Text style={tw`text-xs text-gray-600 font-medium`}>
                             {item.servings} Kişilik
                           </Text>
                         </View>
                       ) : null}
-                      <View style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}>
-                        <Ionicons name="flame-outline" size={12} color="#EA580C" />
+                      <View
+                        style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                      >
+                        <Ionicons
+                          name="flame-outline"
+                          size={12}
+                          color="#EA580C"
+                        />
                         <Text style={tw`text-xs text-gray-600 font-medium`}>
                           {item.calories_per_serving} kcal
                         </Text>

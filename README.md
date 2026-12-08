@@ -1,56 +1,45 @@
-# Welcome to your Expo app 👋
+# GustoFood — Mobil Yemek Uygulaması
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**GustoFood**, React Native (Expo), TypeScript ve Supabase kullanılarak geliştirilmiş; yemek keşfi, detaylı filtreleme, favoriler, sepet ve sipariş takibi sunan bir mobil uygulamadır. Aynı Supabase veritabanı üzerinden [GustoFood Web](https://github.com/hayatiseymen/Next-js-proje) projesiyle senkronize çalışır.
 
-## Get started
+## Özellikler
 
-1. Install dependencies
+- **Ana Sayfa:** Öne çıkan lezzetler, günün menüsü, anlık yemek arama ve aşağı çekerek yenileme.
+- **Keşfet & Filtreleme:** Zorluk, mutfak, kişi sayısı, öğün, hazırlık/pişirme süresi, kalori ve fiyat aralıklarına göre filtreleme ve sıralama.
+- **Ürün Detay:** Malzeme listesi, adım adım hazırlanış, besin değerleri, puan ve sepete ekleme.
+- **Kullanıcı Sistemi (Supabase Auth):** Kayıt olma, giriş yapma, profil görüntüleme ve geçmiş sipariş takibi.
+- **Favoriler & Sepet:** Kullanıcı hesabına bağlı veritabanı senkronizasyonu ve sipariş özeti kartı.
 
+## Kullanılan Teknolojiler
+
+- **React Native** & **Expo** (Expo Router)
+- **TypeScript**
+- **Tailwind CSS** (`twrnc`)
+- **Ionicons** (`@expo/vector-icons`)
+- **Supabase** (Authentication & PostgreSQL)
+- **AsyncStorage**
+
+## Kurulum ve Çalıştırma
+
+1. Repoyu klonlayın ve proje dizinine geçin:
+   ```bash
+   git clone [https://github.com/hayatiseymen/expo-go-proje.git](https://github.com/hayatiseymen/expo-go-proje.git)
+   cd expo-go-proje
+   ```
+
+2. Bağımlılıkları yükleyin:
    ```bash
    npm install
    ```
 
-2. Start the app
+3. Proje ana dizininde `.env.example` dosyasını referans alarak `.env` dosyasını oluşturun ve kendi Supabase bilgilerinizi girin:
+   ```env
+   EXPO_PUBLIC_SUPABASE_URL=your_supabase_url
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_anon_key
+   ```
 
+4. Uygulamayı başlatın:
    ```bash
    npx expo start
    ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+   Açılan QR kodu telefonunuzdaki **Expo Go** uygulamasıyla okutarak projeyi çalıştırabilirsiniz.

@@ -9,6 +9,8 @@ import {
   TextInput,
   Modal,
   ScrollView,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -19,7 +21,6 @@ import {
   fetchFavorites,
   toggleFavoriteInDb,
   fetchCart,
-  addToCartInDb,
 } from "../lib/userData";
 import UserMenu from "../components/UserMenu";
 import CartButton from "../components/CartButton";
@@ -130,6 +131,8 @@ export default function Product() {
   const router = useRouter();
 
   const [products, setProducts] = useState<ProductItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -186,10 +189,27 @@ export default function Product() {
     const { data, error } = await supabase.from("product2").select("*");
     if (error) {
       setError(error.message);
+      setLoading(false);
       return;
     }
+    setError(null);
     setProducts(data ?? []);
+    setLoading(false);
   }
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await getProducts();
+    if (session?.user?.id) {
+      const [favs, crt] = await Promise.all([
+        fetchFavorites(session.user.id),
+        fetchCart(session.user.id),
+      ]);
+      setFavorites(favs);
+      setCart(crt);
+    }
+    setRefreshing(false);
+  };
 
   const dynamicOptions = useMemo(() => {
     const difficulties = Array.from(
@@ -342,15 +362,6 @@ export default function Product() {
     setFavorites(updated);
   };
 
-  const addToCart = async (item: ProductItem) => {
-    if (!session?.user?.id) {
-      setLoginSignal((n) => n + 1);
-      return;
-    }
-    const updated = await addToCartInDb(session.user.id, item);
-    setCart(updated);
-  };
-
   const goToDetail = async (item: ProductItem) => {
     await AsyncStorage.setItem("selected_product", JSON.stringify(item));
     await AsyncStorage.setItem("return_to", "/product");
@@ -394,7 +405,9 @@ export default function Product() {
         <View>
           <Text style={tw`text-2xl font-extrabold text-gray-900`}>Keşfet</Text>
           <Text style={tw`text-xs text-gray-400 font-medium`}>
-            {filteredProducts.length} lezzet listeleniyor
+            {loading
+              ? "Yükleniyor..."
+              : `${filteredProducts.length} lezzet listeleniyor`}
           </Text>
         </View>
         <UserMenu openLoginSignal={loginSignal} />
@@ -463,145 +476,166 @@ export default function Product() {
         </View>
       )}
 
-      <FlatList
-        data={filteredProducts}
-        keyExtractor={(item) => item.id.toString()}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={tw`px-4 pb-28`}
-        ListEmptyComponent={
-          <View style={tw`items-center justify-center py-12`}>
-            <View
-              style={tw`w-20 h-20 rounded-full bg-gray-100 items-center justify-center mb-4`}
-            >
-              <Ionicons name="restaurant-outline" size={36} color="#9CA3AF" />
-            </View>
-            <Text style={tw`text-gray-500 text-sm font-medium mb-2`}>
-              Eşleşen yemek bulunamadı.
-            </Text>
-            {activeFilterCount > 0 && (
-              <TouchableOpacity
-                onPress={resetFilters}
-                style={tw`bg-[#D25E38]/10 px-4 py-2 rounded-xl`}
+      {loading ? (
+        <View style={tw`flex-1 items-center justify-center`}>
+          <ActivityIndicator size="large" color="#D25E38" style={tw`mb-3`} />
+          <Text style={tw`text-gray-500 text-sm font-medium`}>
+            Menü yükleniyor...
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredProducts}
+          keyExtractor={(item) => item.id.toString()}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={tw`px-4 pb-28`}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={["#D25E38"]}
+              tintColor="#D25E38"
+            />
+          }
+          ListEmptyComponent={
+            <View style={tw`items-center justify-center py-12`}>
+              <View
+                style={tw`w-20 h-20 rounded-full bg-gray-100 items-center justify-center mb-4`}
               >
-                <Text style={tw`text-[#D25E38] font-bold text-xs`}>
-                  Filtreleri Sıfırla
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        }
-        renderItem={({ item }) => {
-          const totalTime =
-            (item.prep_time_minutes ?? 0) + (item.cook_time_minutes ?? 0);
-          const isFav = favorites.some((fav: any) => fav.id === item.id);
-          return (
-            <View
-              style={tw`mb-5 bg-white rounded-2xl border border-gray-200 shadow-md overflow-hidden relative`}
-            >
-              <TouchableOpacity
-                onPress={() => goToDetail(item)}
-                activeOpacity={0.9}
-              >
-                <Image
-                  source={{ uri: item.image }}
-                  style={tw`w-full h-48`}
-                  resizeMode="cover"
-                />
-              </TouchableOpacity>
-
-              {session && (
+                <Ionicons name="restaurant-outline" size={36} color="#9CA3AF" />
+              </View>
+              <Text style={tw`text-gray-500 text-sm font-medium mb-2`}>
+                Eşleşen yemek bulunamadı.
+              </Text>
+              {activeFilterCount > 0 && (
                 <TouchableOpacity
-                  onPress={() => toggleFavorite(item)}
-                  style={tw`absolute top-3 right-3 bg-white/80 p-2 rounded-full z-20`}
+                  onPress={resetFilters}
+                  style={tw`bg-[#D25E38]/10 px-4 py-2 rounded-xl`}
                 >
-                  <Ionicons
-                    name={isFav ? "heart" : "heart-outline"}
-                    size={18}
-                    color={isFav ? "#EF4444" : "#9CA3AF"}
-                  />
+                  <Text style={tw`text-[#D25E38] font-bold text-xs`}>
+                    Filtreleri Sıfırla
+                  </Text>
                 </TouchableOpacity>
               )}
-
-              <View style={tw`p-4`}>
-                <TouchableOpacity onPress={() => goToDetail(item)}>
-                  <Text style={tw`text-xl text-gray-800 font-bold mb-2`}>
-                    {item.isim}
-                  </Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const totalTime =
+              (item.prep_time_minutes ?? 0) + (item.cook_time_minutes ?? 0);
+            const isFav = favorites.some((fav: any) => fav.id === item.id);
+            return (
+              <View
+                style={tw`mb-5 bg-white rounded-2xl border border-gray-200 shadow-md overflow-hidden relative`}
+              >
+                <TouchableOpacity
+                  onPress={() => goToDetail(item)}
+                  activeOpacity={0.9}
+                >
+                  <Image
+                    source={{ uri: item.image }}
+                    style={tw`w-full h-48`}
+                    resizeMode="cover"
+                  />
                 </TouchableOpacity>
 
-                <View style={tw`flex-row flex-wrap items-center gap-1.5 mb-4`}>
-                  <View
-                    style={tw`flex-row items-center gap-1 bg-yellow-100 px-2 py-1 rounded-md`}
+                {session && (
+                  <TouchableOpacity
+                    onPress={() => toggleFavorite(item)}
+                    style={tw`absolute top-3 right-3 bg-white/80 p-2 rounded-full z-20`}
                   >
-                    <Ionicons name="star" size={12} color="#CA8A04" />
-                    <Text style={tw`text-xs text-yellow-700 font-bold`}>
-                      {item.rating}
-                    </Text>
-                  </View>
-                  <View
-                    style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
-                  >
-                    <Ionicons name="time-outline" size={12} color="#4B5563" />
-                    <Text style={tw`text-xs text-gray-600 font-medium`}>
-                      {totalTime} dk
-                    </Text>
-                  </View>
-                  {item.servings ? (
-                    <View
-                      style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
-                    >
-                      <Ionicons
-                        name="people-outline"
-                        size={12}
-                        color="#4B5563"
-                      />
-                      <Text style={tw`text-xs text-gray-600 font-medium`}>
-                        {item.servings} Kişilik
-                      </Text>
-                    </View>
-                  ) : null}
-                  <View
-                    style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
-                  >
-                    <Ionicons name="flame-outline" size={12} color="#EA580C" />
-                    <Text style={tw`text-xs text-gray-600 font-medium`}>
-                      {item.calories_per_serving} kcal
-                    </Text>
-                  </View>
-                  {item.difficulty ? (
-                    <View
-                      style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
-                    >
-                      <Ionicons
-                        name="speedometer-outline"
-                        size={12}
-                        color="#4B5563"
-                      />
-                      <Text style={tw`text-xs text-gray-600 font-medium`}>
-                        {item.difficulty}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
+                    <Ionicons
+                      name={isFav ? "heart" : "heart-outline"}
+                      size={18}
+                      color={isFav ? "#EF4444" : "#9CA3AF"}
+                    />
+                  </TouchableOpacity>
+                )}
 
-                <View style={tw`flex-row justify-between items-center`}>
-                  <Text style={tw`font-extrabold text-[#D25E38] text-xl`}>
-                    {calculatePrice(item.id)} ₺
-                  </Text>
-                  <CartButton
-                    item={item}
-                    cart={cart}
-                    session={session}
-                    onRequireLogin={() => setLoginSignal((n) => n + 1)}
-                    size="md"
-                    label="Sepete Ekle"
-                  />
+                <View style={tw`p-4`}>
+                  <TouchableOpacity onPress={() => goToDetail(item)}>
+                    <Text style={tw`text-xl text-gray-800 font-bold mb-2`}>
+                      {item.isim}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <View style={tw`flex-row flex-wrap items-center gap-1.5 mb-4`}>
+                    <View
+                      style={tw`flex-row items-center gap-1 bg-yellow-100 px-2 py-1 rounded-md`}
+                    >
+                      <Ionicons name="star" size={12} color="#CA8A04" />
+                      <Text style={tw`text-xs text-yellow-700 font-bold`}>
+                        {item.rating}
+                      </Text>
+                    </View>
+                    <View
+                      style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                    >
+                      <Ionicons name="time-outline" size={12} color="#4B5563" />
+                      <Text style={tw`text-xs text-gray-600 font-medium`}>
+                        {totalTime} dk
+                      </Text>
+                    </View>
+                    {item.servings ? (
+                      <View
+                        style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                      >
+                        <Ionicons
+                          name="people-outline"
+                          size={12}
+                          color="#4B5563"
+                        />
+                        <Text style={tw`text-xs text-gray-600 font-medium`}>
+                          {item.servings} Kişilik
+                        </Text>
+                      </View>
+                    ) : null}
+                    <View
+                      style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                    >
+                      <Ionicons
+                        name="flame-outline"
+                        size={12}
+                        color="#EA580C"
+                      />
+                      <Text style={tw`text-xs text-gray-600 font-medium`}>
+                        {item.calories_per_serving} kcal
+                      </Text>
+                    </View>
+                    {item.difficulty ? (
+                      <View
+                        style={tw`flex-row items-center gap-1 bg-gray-100 px-2 py-1 rounded-md`}
+                      >
+                        <Ionicons
+                          name="speedometer-outline"
+                          size={12}
+                          color="#4B5563"
+                        />
+                        <Text style={tw`text-xs text-gray-600 font-medium`}>
+                          {item.difficulty}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <View style={tw`flex-row justify-between items-center`}>
+                    <Text style={tw`font-extrabold text-[#D25E38] text-xl`}>
+                      {calculatePrice(item.id)} ₺
+                    </Text>
+                    <CartButton
+                      item={item}
+                      cart={cart}
+                      session={session}
+                      onRequireLogin={() => setLoginSignal((n) => n + 1)}
+                      size="md"
+                      label="Sepete Ekle"
+                    />
+                  </View>
                 </View>
               </View>
-            </View>
-          );
-        }}
-      />
+            );
+          }}
+        />
+      )}
 
       <Modal
         visible={showFilterModal}

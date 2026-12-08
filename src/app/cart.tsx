@@ -258,15 +258,49 @@ export default function Cart() {
             );
           })}
 
-          <View style={tw`border-t border-gray-200 mt-4 pt-4`}>
-            <View style={tw`flex-row justify-between mb-4`}>
-              <Text style={tw`text-lg font-bold text-gray-800`}>
-                Toplam Tutar:
+          <View
+            style={tw`bg-gray-50 border border-gray-100 rounded-2xl p-4 mt-2`}
+          >
+            <Text
+              style={tw`text-base font-extrabold text-gray-900 pb-3 mb-3 border-b border-gray-200`}
+            >
+              Sipariş Özeti
+            </Text>
+
+            <View style={tw`flex-row justify-between mb-2`}>
+              <Text style={tw`text-sm text-gray-500`}>Ürün Adedi</Text>
+              <Text style={tw`text-sm font-semibold text-gray-800`}>
+                {cartItems.reduce(
+                  (sum: number, item: any) => sum + (item.adet || 1),
+                  0,
+                )}{" "}
+                adet
               </Text>
+            </View>
+
+            <View style={tw`flex-row justify-between mb-2`}>
+              <Text style={tw`text-sm text-gray-500`}>Ara Toplam</Text>
+              <Text style={tw`text-sm font-semibold text-gray-800`}>
+                {totalPrice} ₺
+              </Text>
+            </View>
+
+            <View
+              style={tw`flex-row justify-between pb-3 mb-3 border-b border-gray-200`}
+            >
+              <Text style={tw`text-sm text-gray-500`}>Teslimat</Text>
+              <Text style={tw`text-sm font-bold text-emerald-600`}>
+                Ücretsiz
+              </Text>
+            </View>
+
+            <View style={tw`flex-row justify-between items-center mb-4`}>
+              <Text style={tw`text-lg font-bold text-gray-900`}>Toplam</Text>
               <Text style={tw`text-xl font-extrabold text-[#D25E38]`}>
                 {totalPrice} ₺
               </Text>
             </View>
+
             <TouchableOpacity
               onPress={handleOrderPress}
               disabled={submitting}
